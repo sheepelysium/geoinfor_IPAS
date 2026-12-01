@@ -534,3 +534,7 @@ td{font-variant-numeric:tabular-nums}
   .book-row{grid-template-columns:3em minmax(0,1fr) auto}
   .book-sub{grid-column:1/-1;grid-row:2}
 }
+
+/* 設定頁的淡色提醒（換行顯示） */
+.pool-hint{display:block;margin-top:8px;padding:7px 12px;border-radius:10px;background:color-mix(in srgb,var(--mark) 22%,var(--card));color:var(--ink2);font-size:13px}
+.pool-hint b{font-weight:700;color:#a87a00;margin-right:6px}

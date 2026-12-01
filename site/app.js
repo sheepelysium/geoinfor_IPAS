@@ -229,13 +229,14 @@
     }
     txt += "；錯題本 " + cnt.wrong + " 題、還沒做過 " + cnt["new"] + " 題、已掌握 " + cnt.mastered + " 題。";
     var n = pickRound(p).length;
+    var hint = "";
     if (state.mode === "wrong") txt += n ? "這輪從錯題本抽 " + n + " 題，連續答對 " + MASTER_STREAK + " 次就會移出。" : "這個範圍目前沒有錯題。";
     else if (state.mode === "smart") {
-      txt += cnt["new"] === p.length
-        ? "這個範圍還沒有作答紀錄，智慧複習目前等同隨機抽題；開始刷題後會依你的錯題自動調整。"
-        : "這輪優先出錯題，其次是沒做過、還沒掌握的題目。";
+      if (cnt["new"] === p.length) hint = "這個範圍還沒有作答紀錄，智慧複習目前等同隨機抽題；開始刷題後會依你的錯題自動調整。";
+      else txt += "這輪優先出錯題，其次是沒做過、還沒掌握的題目。";
     }
-    $("pool-info").textContent = txt;
+    $("pool-info").innerHTML = esc(txt)
+      + (hint ? '<span class="pool-hint"><b>提醒</b>' + esc(hint) + "</span>" : "");
     $("btn-start").textContent = MODES[state.mode].btn;
     $("btn-start").disabled = n === 0;
 
