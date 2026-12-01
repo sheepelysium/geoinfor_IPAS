@@ -380,11 +380,38 @@ def parse_file(pdf_path: Path, level: str, session: str, subject: int) -> list[d
             for i, fig in enumerate(obj["figures"]):
                 page = fig["page"]
                 x0, y0, x1, y1 = fig["bbox"]
+                # 空隙裁切框只蓋到內嵌點陣圖的一部分時(選項標籤壓在圖底、圖比 x=105 更靠左),
+                # 擴張到完整包住該圖, 避免程式碼截圖被切掉
+                rasters = []
+                for im in page.images:
+                    key = ("images", round(im["x0"]), round(im["top"]), round(im["x1"]), round(im["bottom"]))
+                    if key in watermarks:
+                        continue
+                    area = (im["x1"] - im["x0"]) * (im["bottom"] - im["top"])
+                    ix = max(0, min(x1, im["x1"]) - max(x0, im["x0"]))
+                    iy = max(0, min(y1, im["bottom"]) - max(y0, im["top"]))
+                    if area > 0 and ix * iy > 0.3 * area:
+                        rasters.append(im)
+                        x0, y0 = min(x0, im["x0"] - 3), min(y0, im["top"] - 3)
+                        x1, y1 = max(x1, im["x1"] + 3), max(y1, im["bottom"] + 3)
                 y0, y1 = max(y0, 0), min(y1, page.height)
                 if y1 - y0 < 25:
                     continue
                 img_name = f"{qid}_fig{i + 1}.png"
-                page.crop((x0, y0, x1, y1)).to_image(resolution=150).save(IMG_DIR / img_name)
+                cropped = page.crop((x0, y0, x1, y1))
+                pim = cropped.to_image(resolution=150)
+                # 擴張後會連帶截進圖外的 PDF 文字(選項標籤 (C)、分號、選項敘述),
+                # 這些文字已在題目/選項中, 且選項洗牌後標籤會誤導 → 塗白
+                for ch in cropped.chars if rasters else []:
+                    cx, cy = (ch["x0"] + ch["x1"]) / 2, (ch["top"] + ch["bottom"]) / 2
+                    if not any(r["x0"] <= cx <= r["x1"] and r["top"] <= cy <= r["bottom"] for r in rasters):
+                        pim.draw_rect(
+                            (ch["x0"] - 1, ch["top"] - 1, ch["x1"] + 1, ch["bottom"] + 1),
+                            fill=(255, 255, 255),
+                            stroke=(255, 255, 255),
+                            stroke_width=0,
+                        )
+                pim.save(IMG_DIR / img_name)
                 figs.append({"src": f"images/{img_name}", "anchor": fig["anchor"]})
             return figs
 
