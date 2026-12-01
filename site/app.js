@@ -230,7 +230,11 @@
     txt += "；錯題本 " + cnt.wrong + " 題、還沒做過 " + cnt["new"] + " 題、已掌握 " + cnt.mastered + " 題。";
     var n = pickRound(p).length;
     if (state.mode === "wrong") txt += n ? "這輪從錯題本抽 " + n + " 題，連續答對 " + MASTER_STREAK + " 次就會移出。" : "這個範圍目前沒有錯題。";
-    else if (state.mode === "smart") txt += "這輪優先出錯題，其次是沒做過、還沒掌握的題目。";
+    else if (state.mode === "smart") {
+      txt += cnt["new"] === p.length
+        ? "這個範圍還沒有作答紀錄，智慧複習目前等同隨機抽題；開始刷題後會依你的錯題自動調整。"
+        : "這輪優先出錯題，其次是沒做過、還沒掌握的題目。";
+    }
     $("pool-info").textContent = txt;
     $("btn-start").textContent = MODES[state.mode].btn;
     $("btn-start").disabled = n === 0;
@@ -586,6 +590,9 @@
     showConfirm("確定清除所有作答統計？錯題本與名詞熟練度也會一起清空。", function () {
       try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(PROG_KEY); } catch (e) { /* 忽略 */ }
       progress = {};
+      // 舊回合的成績頁已不對應任何紀錄, 「隨機 20 題」分頁改回設定頁
+      state.quiz = null;
+      state.quizView = "view-setup";
       renderStats();
     });
   };
