@@ -316,5 +316,25 @@
     }
    ]
   }
+ },
+ {
+  "id": "middle_115-2_s3_q13",
+  "reason": "四個選項的公式 √dₖ 抽文字時遺失(顯示為「除以，」)",
+  "set": {
+   "options.A": "先將Query與Key的點積分數除以√dₖ，再對每個Query對各Key的分數進行Softmax，最後對Value加權彙整",
+   "options.B": "先對每個Query對各Key的點積分數進行Softmax，再除以√dₖ，最後對Value加權彙整",
+   "options.C": "先將Query與Key的點積分數除以√dₖ，再對每個Key對各Query的分數進行Softmax，最後對Value加權彙整",
+   "options.D": "先將Query與Key的點積分數除以√dₖ，再對每個Value的特徵維度進行Softmax，最後對Value加權彙整"
+  }
+ },
+ {
+  "id": "middle_115-2_s2_q09",
+  "reason": "四個選項 H₁ 的下標 1 被排到選項末尾",
+  "set": {
+   "options.A": "H₀：p新－p舊＝0；H₁：p新－p舊≠ 0",
+   "options.B": "H₀：p新－p舊＜0.5%；H₁：p新－p舊≥ 0.5%",
+   "options.C": "H₀：p新－p舊≤ 0；H₁：p新－p舊＞0",
+   "options.D": "H₀：p新－p舊≥ 0.5%；H₁：p新－p舊＜0.5%"
+  }
  }
 ]

@@ -5008,19 +5008,19 @@
   "figures": [
    {
     "src": "images/middle_115-1_s2_q49_fig1.png",
-    "position": "option:D"
-   },
-   {
-    "src": "images/middle_115-1_s2_q49_fig2.png",
     "position": "option:A"
    },
    {
-    "src": "images/middle_115-1_s2_q49_fig3.png",
+    "src": "images/middle_115-1_s2_q49_fig2.png",
     "position": "option:B"
    },
    {
-    "src": "images/middle_115-1_s2_q49_fig4.png",
+    "src": "images/middle_115-1_s2_q49_fig3.png",
     "position": "option:C"
+   },
+   {
+    "src": "images/middle_115-1_s2_q49_fig4.png",
+    "position": "option:D"
    }
   ],
   "explanation": null
@@ -7204,10 +7204,10 @@
   "context": null,
   "stem": "某面板廠將AI瑕疵檢測模型改為輕量化架構，推論成本可降低60%。管理層可以接受新模型的漏檢率略為上升，但上升幅度不得超過0.5個百分點，且必須以統計檢定證明此條件成立，才會全面替換舊模型。令p新與p舊分別為兩模型在整體產線上的真實漏檢率，下列哪一組統計假設設定最符合管理層的驗證與決策邏輯？",
   "options": {
-   "A": "H₀：p新－p舊＝0；H：p新－p舊≠ 0；1",
-   "B": "H₀：p新－p舊＜0.5%；H：p新－p舊≥ 0.5%；1",
-   "C": "H₀：p新－p舊≤ 0；H：p新－p舊＞0；1",
-   "D": "H₀：p新－p舊≥ 0.5%；H：p新－p舊＜0.5%1"
+   "A": "H₀：p新－p舊＝0；H₁：p新－p舊≠ 0",
+   "B": "H₀：p新－p舊＜0.5%；H₁：p新－p舊≥ 0.5%",
+   "C": "H₀：p新－p舊≤ 0；H₁：p新－p舊＞0",
+   "D": "H₀：p新－p舊≥ 0.5%；H₁：p新－p舊＜0.5%"
   },
   "answer": "D",
   "figures": [],
@@ -8292,10 +8292,10 @@
   "context": null,
   "stem": "某金融機構工程師為金融客服摘要模型進行除錯（Debugging），發現自行實作的Transformer自注意力層（Self-Attention Layer）直接將Query與Key的點積結果作為Value的加權係數，未進行標準的縮放與權重正規化，導致模型訓練不穩定。若不考慮遮罩（Masking）與Dropout，依標準縮放點積注意力（Scaled Dot-Product Attention）流程，下列修正步驟何者正確？（dₖ是每個Key向量的維度）",
   "options": {
-   "A": "先將Query與Key的點積分數除以，再對每個Query對各Key的分數進行Softmax，最後對Value加權彙整",
-   "B": "先對每個Query對各Key的點積分數進行Softmax，再除以，最後對Value加權彙整",
-   "C": "先將Query與Key的點積分數除以，再對每個Key對各Query的分數進行Softmax，最後對Value加權彙整",
-   "D": "先將Query與Key的點積分數除以，再對每個Value的特徵維度進行Softmax，最後對Value加權彙整"
+   "A": "先將Query與Key的點積分數除以√dₖ，再對每個Query對各Key的分數進行Softmax，最後對Value加權彙整",
+   "B": "先對每個Query對各Key的點積分數進行Softmax，再除以√dₖ，最後對Value加權彙整",
+   "C": "先將Query與Key的點積分數除以√dₖ，再對每個Key對各Query的分數進行Softmax，最後對Value加權彙整",
+   "D": "先將Query與Key的點積分數除以√dₖ，再對每個Value的特徵維度進行Softmax，最後對Value加權彙整"
   },
   "answer": "A",
   "figures": [],

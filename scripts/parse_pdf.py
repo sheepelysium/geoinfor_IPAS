@@ -304,7 +304,8 @@ def parse_file(pdf_path: Path, level: str, session: str, subject: int) -> list[d
                                 target = c  # 情境段與下一題間的圖 → 情境圖
                         if target is not None:
                             target["figures"].append(
-                                {"page": page, "bbox": bbox, "anchor": len(target["lines"])}
+                                # page_idx 必填: 缺了會被排序當成第 0 頁, 跨頁題組的圖序會顛倒
+                                {"page": page, "page_idx": page_idx, "bbox": bbox, "anchor": len(target["lines"])}
                             )
             # 頁尾圖: 最後一行到頁尾的空隙
             if items:
