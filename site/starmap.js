@@ -24,7 +24,7 @@ T.forEach(t=>{by[t.id]=t;t.key=(t.zh+' '+t.en+' '+t.abbr).toLowerCase();t.pi=Mat
 // group：清單依分類(cat)、流程站(pos)分組，或空字串＝不分組；open 記哪些組展開
 const st={q:'',cat:null,pos:null,lvl:'',core:false,sort:'n',sel:null,group:'cat',open:new Set()};
 try{const s=JSON.parse(localStorage.getItem(LS)||'{}');
-  if(s.lvl==='j'||s.lvl==='m')st.lvl=s.lvl;if(['n','imp','zh'].includes(s.sort))st.sort=s.sort;if(s.sel&&by[s.sel])st.sel=s.sel;
+  if(s.lvl==='j'||s.lvl==='m')st.lvl=s.lvl;if(['n','imp','zh','weak'].includes(s.sort))st.sort=s.sort;if(s.sel&&by[s.sel])st.sel=s.sel;
   if(['cat','pos',''].includes(s.group))st.group=s.group;}catch(e){}
 function save(){try{localStorage.setItem(LS,JSON.stringify({lvl:st.lvl,sort:st.sort,sel:st.sel,group:st.group}))}catch(e){}}
 function openGroupOf(t){if(t&&st.group)st.open.add(st.group+'|'+t[st.group])}
@@ -40,6 +40,28 @@ function co(a,b){let n=0;for(const x of a.q)if(lvOk(x)&&b.qk.has(x.join('|')))n+
 function base(){return T.filter(t=>{if(st.lvl&&!cnt(t))return false;if(st.core&&t.imp<3)return false;if(st.q&&t.key.indexOf(st.q)<0)return false;return true})}
 function srcLabel(x){const lv=x[0]==='m'?'中':'初';const s=x[1]==='學習指引'?'指引':x[1];return lv+' '+s+' 科'+x[2]+(x[4]?' 第'+x[4]+'組':'')+' #'+x[3]}
 const TQ=new Set(T.flatMap(t=>t.q.map(x=>x.join('|')))).size;
+
+/* ---------- 我的熟練度：作答紀錄由 app.js 提供（window.QuizApp） ---------- */
+const QA=window.QuizApp;
+// 名詞 id → {seen 做過幾題, total 共幾題, wrong 錯題本幾題, acc 答對率, lv 3 弱點／2 不穩／1 已掌握}
+let MS=new Map();
+const LVNAME={3:'弱點',2:'不穩',1:'已掌握'};
+function calcMastery(){
+  MS=new Map();if(!QA)return;const P=QA.progress();
+  T.forEach(t=>{const qs=practicePool(t);let seen=0,wrong=0,n=0,c=0;
+    qs.forEach(q=>{const r=P[q.id];if(!r||!r.n)return;seen++;n+=r.n;c+=r.c;if(QA.status(q.id)==='wrong')wrong++});
+    if(!seen)return;
+    const acc=c/n,lv=wrong>=2||acc<.6?3:wrong||acc<.85?2:1;
+    MS.set(t.id,{seen,total:qs.length,wrong,acc,lv})});
+}
+// 弱的排前面：等級 → 錯題數 → 答對率；沒做過的排最後
+function weakCmp(a,b){const x=MS.get(a.id),y=MS.get(b.id);
+  if(!x||!y)return (y?1:0)-(x?1:0)||cnt(b)-cnt(a);
+  return y.lv-x.lv||y.wrong-x.wrong||x.acc-y.acc||y.seen-x.seen}
+function weakTerms(){return T.filter(t=>{const m=MS.get(t.id);return m&&(m.lv===3||m.wrong>0)}).sort(weakCmp)}
+const pct=a=>Math.round(a*100)+'%';
+function msTag(t){const m=MS.get(t.id);if(!m)return '';
+  return '<i class="ms" data-lv="'+m.lv+'" title="'+LVNAME[m.lv]+'：做過 '+m.seen+' 題、答對率 '+pct(m.acc)+(m.wrong?'、錯題 '+m.wrong+' 題':'')+'"></i>'}
 
 /* ---------- 報頭裝飾 ---------- */
 (function(){const R=[56,96,136];let s='<svg class="orbits" viewBox="0 0 320 320" aria-hidden="true">';
@@ -73,9 +95,10 @@ function drawMatrix(rows){
 
 /* ---------- 主渲染 ---------- */
 function render(){
+  calcMastery();drawWeak();
   const b=base();drawMatrix(b);
   const rows=b.filter(t=>(!st.cat||t.cat===st.cat)&&(!st.pos||t.pos===st.pos));
-  rows.sort(st.sort==='zh'?(a,c)=>a.zh.localeCompare(c.zh,'zh-Hant'):
+  rows.sort(st.sort==='weak'?weakCmp:st.sort==='zh'?(a,c)=>a.zh.localeCompare(c.zh,'zh-Hant'):
     st.sort==='imp'?(a,c)=>c.imp-a.imp||cnt(c)-cnt(a):(a,c)=>cnt(c)-cnt(a)||c.imp-a.imp);
   const fon=[];
   if(st.cat)fon.push('<button type="button" data-clear="cat">分類：'+esc(st.cat)+' ✕</button>');
@@ -90,7 +113,29 @@ let listRows=[];
 const CHEV='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg>';
 function itemHTML(t){
   return '<div class="item" role="option" tabindex="0" aria-selected="false" data-id="'+t.id+'" style="--c:'+sc(t.pi)+'" title="'+esc(t.en)+'"><i class="dot"></i><span class="zh">'+esc(t.zh)+
-    (t.abbr&&t.abbr!==t.zh?'<small>'+esc(t.abbr)+'</small>':'')+'<i class="imp" title="重要度 '+t.imp+'/3">'+'•••'.slice(0,t.imp)+'</i></span><span class="n">'+cnt(t)+'</span></div>';
+    (t.abbr&&t.abbr!==t.zh?'<small>'+esc(t.abbr)+'</small>':'')+'<i class="imp" title="重要度 '+t.imp+'/3">'+'•••'.slice(0,t.imp)+'</i>'+msTag(t)+'</span><span class="n">'+cnt(t)+'</span></div>';
+}
+/* ---------- 我的弱點名詞卡 ---------- */
+const WEAK_N=10,WEAK_PRACTICE=5;
+function drawWeak(){
+  const el=$('weak');if(!el)return;
+  const head='<div class="ch"><h2>我的弱點名詞</h2><p>依你在「隨機 20 題」與名詞練習的作答紀錄計算；名詞清單裡的小圓點：<i class="ms" data-lv="3"></i>弱點 <i class="ms" data-lv="2"></i>不穩 <i class="ms" data-lv="1"></i>已掌握。</p></div>';
+  if(!MS.size){el.innerHTML=head+'<p class="wk-empty">還沒有作答紀錄。先去刷幾輪題目，這裡會列出你最常答錯的名詞，並可以一鍵針對它們練習。</p>'+
+    '<button type="button" class="btn small primary" data-act="toquiz">去刷題</button>';return}
+  const c={3:0,2:0,1:0};MS.forEach(m=>c[m.lv]++);
+  const w=weakTerms(),top=w.slice(0,WEAK_N);
+  const sum='<p class="wk-sum">已練過 <b>'+MS.size+'</b> 個名詞：弱點 <b class="l3">'+c[3]+'</b>・不穩 <b class="l2">'+c[2]+'</b>・已掌握 <b class="l1">'+c[1]+'</b></p>';
+  if(!top.length){el.innerHTML=head+sum+'<p class="wk-empty">目前沒有弱點名詞，錯題都清掉了，繼續保持！</p>';return}
+  el.innerHTML=head+sum+'<div class="wk-list">'+top.map(t=>{const m=MS.get(t.id);
+    return '<button type="button" class="wk" data-id="'+t.id+'" style="--c:'+sc(t.pi)+'"><i class="ms" data-lv="'+m.lv+'"></i><span>'+esc(t.zh)+'</span><em>'+
+      (m.wrong?'錯 '+m.wrong+' 題・':'')+'答對 '+pct(m.acc)+'</em></button>'}).join('')+'</div>'+
+    '<button type="button" class="btn primary" data-act="weakpractice">練最弱的 '+Math.min(WEAK_PRACTICE,w.length)+' 個名詞</button>'+
+    (w.length>WEAK_N?'<span class="wk-more">另有 '+(w.length-WEAK_N)+' 個，清單排序選「依熟練度」可全部看到</span>':'');
+}
+function weakPractice(){
+  const ts=weakTerms().slice(0,WEAK_PRACTICE),seen=new Set(),pool=[];
+  ts.forEach(t=>practicePool(t).forEach(q=>{if(!seen.has(q.id)){seen.add(q.id);pool.push(q)}}));
+  if(pool.length&&QA)QA.startCustom(pool,'弱點名詞：'+ts.map(t=>t.zh).join('、'));
 }
 function drawList(){
   const rows=listRows,g=st.group;
@@ -148,16 +193,23 @@ function statCard(t){
     '<div class="lsplit"><span>初級</span><span class="bar"><i style="--w:'+(j/tot*100)+'%"></i></span><b>'+j+'</b>'+
     '<span>中級</span><span class="bar"><i style="--w:'+(m/tot*100)+'%"></i></span><b>'+m+'</b></div>'+
     '<dl class="sdl"><dt>關聯詞</dt><dd>'+rel.length+' 個</dd><dt>最常同題</dt><dd>'+
-    (top&&top.c?'<button type="button" data-id="'+top.t.id+'">'+esc(top.t.zh)+'</button><em>×'+top.c+'</em>':'—')+'</dd></dl>'+
-    practiceHTML(t);
+    (top&&top.c?'<button type="button" data-id="'+top.t.id+'">'+esc(top.t.zh)+'</button><em>×'+top.c+'</em>':'—')+'</dd>'+
+    myHTML(t)+'</dl>'+practiceHTML(t);
   swap(el);
 }
 // 練這個名詞的題：依目前級別篩選，從含這個名詞的題目抽 min(20, 題池) 題
 function practicePool(t){const seen=new Set();return t.q.filter(lvOk).map(x=>QS[x.join('|')]).filter(q=>q&&!seen.has(q.id)&&seen.add(q.id))}
+function myHTML(t){
+  const m=MS.get(t.id);
+  if(!m)return '<dt>你的作答</dt><dd>還沒做過</dd>';
+  return '<dt>你的作答</dt><dd><span class="ms-chip" data-lv="'+m.lv+'">'+LVNAME[m.lv]+'</span> 做過 '+m.seen+'/'+m.total+' 題・答對 '+pct(m.acc)+
+    (m.wrong?'・錯題 '+m.wrong+' 題':'')+'</dd>';
+}
 function practiceHTML(t){
-  const n=practicePool(t).length,size=(window.QuizApp&&window.QuizApp.QUIZ_SIZE)||20;
+  const n=practicePool(t).length,size=(QA&&QA.QUIZ_SIZE)||20,m=MS.get(t.id),k=Math.min(size,n);
+  const how=m&&m.wrong?'抽 '+k+' 題，你的 '+m.wrong+' 題錯題優先':m&&m.seen<n?'抽 '+k+' 題，沒做過的優先':'隨機抽 '+k+' 題';
   return '<button type="button" class="practice" data-practice="'+t.id+'"'+(n?'':' disabled')+'>練這個名詞的題'+
-    '<small>'+(n?'從 '+n+' 題隨機抽 '+Math.min(size,n)+' 題':'這個級別沒有題目')+'</small></button>';
+    '<small>'+(n?'從 '+n+' 題'+how:'這個級別沒有題目')+'</small></button>';
 }
 
 /* ---------- 關聯星圖 ---------- */
@@ -438,6 +490,11 @@ $('q').addEventListener('input',function(){st.q=this.value.trim().toLowerCase();
 $('lvl').value=st.lvl;$('sort').value=st.sort;
 $('lvl').addEventListener('change',function(){st.lvl=this.value;save();render()});
 $('sort').addEventListener('change',function(){st.sort=this.value;save();render()});
+$('weak').addEventListener('click',e=>{const a=e.target.closest('[data-act]');
+  if(a){if(a.dataset.act==='weakpractice')weakPractice();else if(QA)QA.showTab('quiz');return}
+  const c=e.target.closest('[data-id]');if(c)go(c.dataset.id)});
+// 作答後回到星圖時，重算熟練度
+if(QA)QA.onChange(()=>render());
 $('core').addEventListener('click',function(){st.core=!st.core;this.setAttribute('aria-pressed',st.core);render()});
 render();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(cur)drawGraph(cur.t)});

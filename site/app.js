@@ -23,6 +23,7 @@
     level: "junior",
     subject: "all", // "all" 或科目數字
     origin: "all",  // "all" | "past"(歷屆試題) | "guide"(學習指引範例題)
+    mode: "random", // "random" 隨機 | "smart" 智慧複習 | "wrong" 只練錯題
     quiz: null,     // { list, optionOrders, idx, answers[], correctCount, custom? }
     quizView: "view-setup", // 「隨機 20 題」分頁目前停在哪個畫面
   };
@@ -60,7 +61,7 @@
     else if (tab === "quiz") {
       if (state.quizView === "view-setup") renderSetup();
       show(state.quizView);
-    } else show("view-map");
+    } else { notify(); show("view-map"); }
     window.scrollTo(0, 0);
   }
   function figHtml(src) {
@@ -114,7 +115,69 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch (e) { /* 無痕模式等情況存不了, 不影響作答 */ }
   }
 
+  // ---------- 逐題作答進度(錯題本) ----------
+  // 每題 {n:作答次數, c:答對次數, s:目前連續答對, w:答錯次數}
+  // 錯題本:答錯過且還沒連續答對 MASTER_STREAK 次;作答當下就記錄, 中途結束的回合也算
+  var PROG_KEY = "ipas-quiz-progress-v1";
+  var MASTER_STREAK = 2;
+  var progress = null;
+  var listeners = [];
+
+  function bump(p, id, correct) {
+    var r = p[id] || (p[id] = { n: 0, c: 0, s: 0, w: 0 });
+    r.n++;
+    if (correct) { r.c++; r.s++; } else { r.w++; r.s = 0; }
+  }
+  function loadProgress() {
+    if (progress) return progress;
+    try { progress = JSON.parse(localStorage.getItem(PROG_KEY)); } catch (e) { progress = null; }
+    if (!progress || typeof progress !== "object") {
+      // 第一次使用:從舊的作答紀錄補建
+      progress = {};
+      loadStats().attempts.forEach(function (at) {
+        (at.answers || []).forEach(function (a) { if (a.id) bump(progress, a.id, a.correct); });
+      });
+      saveProgress();
+    }
+    return progress;
+  }
+  function saveProgress() {
+    try { localStorage.setItem(PROG_KEY, JSON.stringify(progress)); } catch (e) { /* 存不了就只留在記憶體 */ }
+  }
+  function notify() { listeners.forEach(function (fn) { try { fn(); } catch (e) { /* 單一監聽失敗不影響作答 */ } }); }
+  function recordAnswer(id, correct) {
+    bump(loadProgress(), id, correct);
+    saveProgress();
+  }
+  // "wrong" 錯題本 / "new" 沒做過 / "learning" 做過但還沒穩定答對 / "mastered" 已掌握
+  function qStatus(id) {
+    var r = loadProgress()[id];
+    if (!r || !r.n) return "new";
+    if (r.w > 0 && r.s < MASTER_STREAK) return "wrong";
+    return r.s >= MASTER_STREAK ? "mastered" : "learning";
+  }
+  var TIER = { wrong: 0, "new": 1, learning: 2, mastered: 3 };
+  // 智慧複習:錯題 → 沒做過 → 還沒掌握 → 已掌握, 同一層內隨機
+  function smartPick(list, size) {
+    var tiers = [[], [], [], []];
+    list.forEach(function (q) { tiers[TIER[qStatus(q.id)]].push(q); });
+    var out = [];
+    tiers.forEach(function (t) { out = out.concat(shuffle(t)); });
+    return out.slice(0, size);
+  }
+  function wrongBook(list) { return list.filter(function (q) { return qStatus(q.id) === "wrong"; }); }
+
   // ---------- 設定畫面 ----------
+  var MODES = {
+    random: { btn: "隨機抽 " + QUIZ_SIZE + " 題 開始", tag: "" },
+    smart: { btn: "智慧複習 開始", tag: "智慧複習" },
+    wrong: { btn: "練錯題 開始", tag: "錯題本" },
+  };
+  function pickRound(p) {
+    if (state.mode === "wrong") return shuffle(wrongBook(p)).slice(0, QUIZ_SIZE);
+    if (state.mode === "smart") return smartPick(p, QUIZ_SIZE);
+    return shuffle(p).slice(0, QUIZ_SIZE);
+  }
   function pool() {
     var qs = window.QUESTION_BANK[state.level] || [];
     return qs.filter(function (q) {
@@ -149,19 +212,37 @@
         renderSetup();
       };
     });
+    Array.prototype.forEach.call(document.querySelectorAll("#mode-seg .seg-btn"), function (b) {
+      b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
+      b.onclick = function () {
+        state.mode = b.getAttribute("data-mode");
+        renderSetup();
+      };
+    });
     var p = pool();
+    var cnt = { wrong: 0, "new": 0, learning: 0, mastered: 0 };
+    p.forEach(function (q) { cnt[qStatus(q.id)]++; });
     var guideN = p.filter(function (q) { return q.origin === "guide"; }).length;
-    var txt = "題庫共 " + p.length + " 題，每次隨機抽 " + QUIZ_SIZE + " 題";
+    var txt = "這個範圍共 " + p.length + " 題";
     if (state.origin === "all" && guideN) {
       txt += "（歷屆 " + (p.length - guideN) + " 題、學習指引 " + guideN + " 題）";
     }
-    $("pool-info").textContent = txt + "。";
-    $("btn-start").disabled = p.length < QUIZ_SIZE;
+    txt += "；錯題本 " + cnt.wrong + " 題、還沒做過 " + cnt["new"] + " 題、已掌握 " + cnt.mastered + " 題。";
+    var n = pickRound(p).length;
+    if (state.mode === "wrong") txt += n ? "這輪從錯題本抽 " + n + " 題，連續答對 " + MASTER_STREAK + " 次就會移出。" : "這個範圍目前沒有錯題。";
+    else if (state.mode === "smart") txt += "這輪優先出錯題，其次是沒做過、還沒掌握的題目。";
+    $("pool-info").textContent = txt;
+    $("btn-start").textContent = MODES[state.mode].btn;
+    $("btn-start").disabled = n === 0;
 
     var bank = window.QUESTION_BANK;
     $("pool-stats").innerHTML = ["junior", "middle"].map(function (lv) {
       return "<div><b>" + (bank[lv] || []).length + "</b><span>" + LEVEL_NAMES[lv] + "題</span></div>";
-    }).join("") + "<div><b>" + p.length + "</b><span>目前範圍</span></div>";
+    }).join("") + "<div><b>" + wrongBook(allQuestions()).length + "</b><span>錯題本</span></div>";
+  }
+  function allQuestions() {
+    var b = window.QUESTION_BANK;
+    return (b.junior || []).concat(b.middle || []);
   }
 
   // ---------- 出題 ----------
@@ -173,22 +254,23 @@
       answers: [],
       correctCount: 0,
       custom: custom || null,
+      before: list.map(function (q) { return qStatus(q.id); }),
     };
-    $("quiz-tag").textContent = custom ? custom.label : "";
+    $("quiz-tag").textContent = custom ? custom.label : MODES[state.mode].tag;
     show("view-quiz");
     renderQuestion();
     window.scrollTo(0, 0);
   }
   function startQuiz() {
-    var p = pool();
-    if (p.length < QUIZ_SIZE) return;
-    begin(shuffle(p).slice(0, QUIZ_SIZE), null);
+    var list = pickRound(pool());
+    if (!list.length) return;
+    begin(list, null);
   }
-  // 名詞卡用:指定題池, 題數取 min(20, 題池)
+  // 名詞卡用:指定題池, 題數取 min(20, 題池), 依智慧複習順序(錯題優先)
   function startCustom(questions, label) {
     if (!questions || !questions.length) return;
     var custom = { pool: questions, label: label };
-    var go = function () { begin(shuffle(questions).slice(0, QUIZ_SIZE), custom); };
+    var go = function () { begin(smartPick(questions, QUIZ_SIZE), custom); };
     var q = state.quiz;
     if (q && state.quizView === "view-quiz" && q.answers.length > 0 && q.answers.length < q.list.length) {
       showConfirm("目前這輪還沒做完，要放棄它改練「" + label + "」嗎？", go);
@@ -264,6 +346,7 @@
     var correct = chosenKey === q.answer;
     if (correct) quiz.correctCount++;
     quiz.answers.push({ id: q.id, chosen: chosenKey, correct: correct, subject: q.subject, level: q.level });
+    recordAnswer(q.id, correct);
 
     var card = $("question-card");
     Array.prototype.forEach.call(card.querySelectorAll(".opt"), function (b) {
@@ -333,7 +416,7 @@
     $("result-kicker").textContent = quiz.custom ? "名詞練習" : "隨機 " + n + " 題";
     $("result-title").textContent = quiz.custom ? quiz.custom.label : (LEVEL_NAMES[level] || "") + "練習完成";
     $("result-score").textContent = quiz.correctCount + " / " + n;
-    $("btn-again").textContent = quiz.custom ? "同名詞再練一輪" : "再來 " + QUIZ_SIZE + " 題";
+    $("btn-again").textContent = quiz.custom ? "同名詞再練一輪" : state.mode === "random" ? "再來 " + QUIZ_SIZE + " 題" : "再練一輪";
     $("btn-home").textContent = quiz.custom ? "回名詞星圖" : "回設定";
 
     var bd = "正確率 " + pct + "%";
@@ -345,6 +428,17 @@
         bd += "<tr><td>" + esc(s.name) + "</td><td>" + s.correct + " / " + s.total + "</td></tr>";
       });
       bd += "</table>";
+    }
+    // 這輪讓錯題本多了幾題、移出幾題
+    var added = 0, removed = 0;
+    quiz.list.forEach(function (q, i) {
+      var was = quiz.before[i] === "wrong", now = qStatus(q.id) === "wrong";
+      if (now && !was) added++;
+      if (was && !now) removed++;
+    });
+    if (added || removed) {
+      bd += '<p class="book-delta">錯題本：' + (added ? "新增 <b>" + added + "</b> 題" : "")
+        + (added && removed ? "、" : "") + (removed ? "移出 <b>" + removed + "</b> 題（已連續答對 " + MASTER_STREAK + " 次）" : "") + "</p>";
     }
     $("result-breakdown").innerHTML = bd;
     $("review-list").classList.add("hidden");
@@ -394,7 +488,23 @@
   }
 
   // ---------- 統計 ----------
+  function renderBook() {
+    var html = "";
+    ["junior", "middle"].forEach(function (lv) {
+      var qs = window.QUESTION_BANK[lv] || [];
+      var cnt = { wrong: 0, "new": 0, learning: 0, mastered: 0 };
+      qs.forEach(function (q) { cnt[qStatus(q.id)]++; });
+      var done = qs.length - cnt["new"];
+      html += '<div class="book-row"><span class="book-lv">' + LEVEL_NAMES[lv] + "</span>"
+        + '<span class="book-n"><b>' + cnt.wrong + "</b> 題錯題</span>"
+        + '<span class="book-sub">做過 ' + done + " / " + qs.length + " 題・已掌握 " + cnt.mastered + " 題</span>"
+        + '<button type="button" class="btn small primary" data-book="' + lv + '"' + (cnt.wrong ? "" : " disabled") + ">練錯題</button></div>";
+    });
+    $("book-content").innerHTML = html;
+  }
+
   function renderStats() {
+    renderBook();
     var s = loadStats();
     var box = $("stats-content");
     if (!s.attempts.length) {
@@ -463,8 +573,9 @@
   };
   $("btn-again").onclick = function () {
     var custom = state.quiz && state.quiz.custom;
-    if (custom) begin(shuffle(custom.pool).slice(0, QUIZ_SIZE), custom);
-    else startQuiz();
+    if (custom) begin(smartPick(custom.pool, QUIZ_SIZE), custom);
+    else if (pickRound(pool()).length) startQuiz();
+    else { renderSetup(); show("view-setup"); }
   };
   $("btn-review").onclick = renderReview;
   $("btn-home").onclick = function () {
@@ -472,17 +583,36 @@
     renderSetup(); show("view-setup");
   };
   $("btn-clear-stats").onclick = function () {
-    showConfirm("確定清除所有作答統計？", function () {
-      try { localStorage.removeItem(STORE_KEY); } catch (e) { /* 忽略 */ }
+    showConfirm("確定清除所有作答統計？錯題本與名詞熟練度也會一起清空。", function () {
+      try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(PROG_KEY); } catch (e) { /* 忽略 */ }
+      progress = {};
       renderStats();
     });
+  };
+  $("book-content").onclick = function (e) {
+    var b = e.target.closest("[data-book]");
+    if (!b) return;
+    state.level = b.getAttribute("data-book");
+    state.subject = "all";
+    state.origin = "all";
+    state.mode = "wrong";
+    state.quizView = "view-setup";
+    showTab("quiz");
   };
   window.addEventListener("hashchange", function () {
     var t = location.hash.slice(1);
     if (["map", "quiz", "stats"].indexOf(t) >= 0 && TAB_OF[VIEWS.filter(function (v) { return !$(v).classList.contains("hidden"); })[0]] !== t) showTab(t);
   });
 
-  window.QuizApp = { startCustom: startCustom, showTab: showTab, QUIZ_SIZE: QUIZ_SIZE };
+  window.QuizApp = {
+    startCustom: startCustom,
+    showTab: showTab,
+    QUIZ_SIZE: QUIZ_SIZE,
+    MASTER_STREAK: MASTER_STREAK,
+    progress: function () { return loadProgress(); },
+    status: qStatus,
+    onChange: function (fn) { listeners.push(fn); },
+  };
 
   renderSetup();
   var initial = location.hash.slice(1);

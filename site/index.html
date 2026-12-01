@@ -45,6 +45,8 @@
       <ol class="spec" id="spec"></ol>
     </section>
 
+    <section class="card weak-card" id="weak" style="--i:2"></section>
+
     <section class="card mx-card" style="--i:2">
       <div class="ch"><h2>流程地圖</h2><p>橫軸是流程站、縱軸是分類；泡泡越大名詞越多。點泡泡、列名或欄名篩選，再點一次取消。</p></div>
       <div class="mx" id="mx"></div>
@@ -56,7 +58,7 @@
           <input id="q" type="search" placeholder="搜尋中文、英文或縮寫" autocomplete="off" aria-label="搜尋名詞"></label>
         <div class="ctl-row">
           <select id="lvl" aria-label="級別"><option value="">初級＋中級</option><option value="j">只看初級</option><option value="m">只看中級</option></select>
-          <select id="sort" aria-label="排序"><option value="n">依出現題數</option><option value="imp">依重要度</option><option value="zh">依中文筆畫</option></select>
+          <select id="sort" aria-label="排序"><option value="n">依出現題數</option><option value="imp">依重要度</option><option value="zh">依中文筆畫</option><option value="weak">依熟練度（弱的在前）</option></select>
           <button class="tog" id="core" type="button" aria-pressed="false">只看高頻核心 ★★★</button>
         </div>
         <div class="fon" id="fon"></div>
@@ -117,6 +119,14 @@
           <button type="button" data-origin="guide" class="seg-btn">學習指引</button>
         </div>
       </div>
+      <div class="field">
+        <h3 class="flabel">出題方式</h3>
+        <div class="qseg" id="mode-seg">
+          <button type="button" data-mode="random" class="seg-btn active">隨機</button>
+          <button type="button" data-mode="smart" class="seg-btn">智慧複習</button>
+          <button type="button" data-mode="wrong" class="seg-btn">只練錯題</button>
+        </div>
+      </div>
       <p class="pool-info" id="pool-info"></p>
       <button type="button" id="btn-start" class="btn primary big">隨機抽 20 題 開始</button>
     </section>
@@ -156,6 +166,8 @@
   <!-- ===== 統計 ===== -->
   <div id="view-stats" class="page narrow view hidden">
     <section class="card stats-card">
+      <div class="ch"><h2>錯題本</h2><p>答錯的題目會收進來，之後連續答對 2 次就自動移出。</p></div>
+      <div id="book-content" class="book"></div>
       <div class="ch"><h2>作答統計</h2><p>紀錄只存在這台裝置的瀏覽器裡。</p></div>
       <div id="stats-content"></div>
       <button type="button" id="btn-clear-stats" class="btn ghost small danger">清除統計資料</button>

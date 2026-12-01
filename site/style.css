@@ -498,3 +498,39 @@ td{font-variant-numeric:tabular-nums}
 .side{top:72px}
 .list{max-height:calc(100vh - 350px)}
 @media (max-width:999px){.list{max-height:46vh}}
+
+/* ===== 熟練度：3 弱點 / 2 不穩 / 1 已掌握 ===== */
+.ms{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;vertical-align:1px;flex:none}
+.ms[data-lv="3"],.ms-chip[data-lv="3"],.wk-sum .l3{--m:#d6342f}
+.ms[data-lv="2"],.ms-chip[data-lv="2"],.wk-sum .l2{--m:#e08a00}
+.ms[data-lv="1"],.ms-chip[data-lv="1"],.wk-sum .l1{--m:var(--ok)}
+.ms{background:var(--m)}
+.ch p .ms{margin:0 3px 0 8px}
+.ms-chip{display:inline-block;background:#fff;color:var(--m);border-radius:999px;padding:0 8px;font-size:11.5px;font-weight:700;margin-right:4px}
+
+/* 我的弱點名詞卡 */
+.weak-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.weak-card .ch{margin-bottom:0;align-self:stretch}
+.wk-sum{margin:0;font-size:14px;color:var(--ink2)}
+.wk-sum b{font:800 18px var(--f-num);color:var(--m,var(--ink))}
+.wk-empty{margin:0;color:var(--muted);font-size:14px}
+.wk-list{display:flex;flex-wrap:wrap;gap:8px}
+.wk{display:inline-flex;align-items:center;gap:6px;border:1.5px solid color-mix(in srgb,var(--c) 40%,#fff);background:color-mix(in srgb,var(--c) 7%,#fff);
+  border-radius:999px;padding:5px 12px 5px 6px;font-size:14px;font-weight:700}
+.wk:hover{border-color:var(--c)}
+.wk .ms{margin-left:2px}
+.wk em{font:500 12px var(--f-body);font-style:normal;color:var(--muted)}
+.wk-more{font-size:12.5px;color:var(--muted)}
+
+/* 錯題本（統計頁、結果頁） */
+.book{display:grid;gap:8px;margin-bottom:22px}
+.book-row{display:grid;grid-template-columns:3em auto minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--tint)}
+.book-lv{font-weight:700}
+.book-n b{font:800 22px var(--f-num);color:#d6342f;margin-right:2px}
+.book-sub{font-size:13px;color:var(--muted)}
+.book-delta{margin:10px 0 0;font-size:14.5px}
+.book-delta b{font:800 17px var(--f-num)}
+@media (max-width:639px){
+  .book-row{grid-template-columns:3em minmax(0,1fr) auto}
+  .book-sub{grid-column:1/-1;grid-row:2}
+}
