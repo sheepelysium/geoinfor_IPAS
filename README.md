@@ -4,8 +4,10 @@
 
 ## 使用
 
-直接開 [site/index.html](site/index.html):
+直接開 [site/index.html](site/index.html),頂部分頁切換「名詞星圖 / 隨機 20 題 / 統計」:
 
+- **名詞星圖**(首頁):797 個考點名詞依 AI 流程十站 × 15 分類排列,含一句話解釋、考場用法、解題思路、關聯星圖(常同題出現的名詞)與出現習題
+- 名詞卡可一鍵「練這個名詞的題」:從含該名詞的題目抽 min(20, 題數) 題開一輪
 - 初級 / 中級切換(題庫完全分離)
 - 全科混合或單科,每回合隨機抽 20 題
 - 選項順序隨機(正解不固定在同一字母)
@@ -61,7 +63,10 @@ uv run scripts/split_guide_batches.py  # 學習指引題的註解批次檔
 # (由 AI agent 產出 data/annotate/out/*.json 註解)
 uv run scripts/build_site_data.py   # 合併註解+人工修正 → site/data/questions-*.js
 uv run scripts/audit.py             # 稽查題庫是否有跨題黏連污染
+uv run scripts/build_starmap.py     # 名詞 + 新題名詞標註 → site/data/starmap.js
 ```
+
+- `data/starmap/terms.json`、`notes.json`:名詞星圖原始資料(名詞、出處參照、解題思路、兩詞怎麼一起考);`data/starmap/tags/*.json` 是新梯次題目的 AI 名詞標註 `{題目id: [名詞id]}`,新梯次匯入後要補一份再重跑 `build_starmap.py`
 
 - `data/patches.json`:PDF 解析無法自動處理的**題目內容**人工修正(目前 41 筆,集中在中級的跨題組黏連與敘述斷行)
 - `data/explanation-fixes.json`:**詳解**人工修正(改寫錯誤說明、補答案疑義與時效註記、清除過期註記),於 `build_site_data.py` 套用在 AI 註解之上,重跑註解 agent 不會被覆蓋
