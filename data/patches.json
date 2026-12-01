@@ -159,5 +159,162 @@
   "set": {
    "context.figures": ["images/middle_115-1_s3_ctx5_fig2.png", "images/middle_115-1_s3_ctx5_fig1.png"]
   }
+ },
+ {
+  "id": "middle_115-2_s2_q41",
+  "reason": "A/B 測試轉換率題組(42~44)情境開頭黏進本題選項 D",
+  "set": {
+   "options.D": "[101, 102]"
+  }
+ },
+ {
+  "id": "middle_115-2_s2_q42",
+  "reason": "補回A/B 測試轉換率題組(42~44)情境開頭",
+  "prepend": {
+   "context.text": "某訂閱制服務的行銷團隊測試「新版付費引導流程（Treatment組）」是否比「舊版流程（Control組）」有更高的付費轉換率。團隊隨機將10,000位新用戶分派至兩組（各5,000人），實驗結果如下：Control組5,000人中620人轉換；Treatment組5,000人中690人轉換。以下為團隊撰寫的檢"
+  }
+ },
+ {
+  "id": "middle_115-2_s2_q44",
+  "reason": "用電量 resample 題組(45~47)情境開頭黏進本題選項 D",
+  "set": {
+   "options.D": "np.array(p_values) / 3 < 0.05"
+  }
+ },
+ {
+  "id": "middle_115-2_s2_q45",
+  "reason": "補回用電量 resample 題組(45~47)情境開頭",
+  "prepend": {
+   "context.text": "能源管理系統每隔不定時間紀錄用電量（kWh），工程師以重取樣（resample）做每小時彙總，並"
+  }
+ },
+ {
+  "id": "middle_115-2_s2_q47",
+  "reason": "DBSCAN 卡件熱點題組(48~50)情境開頭黏進本題選項 D",
+  "set": {
+   "options.D": "hourly = ts.groupby(30).sum()"
+  }
+ },
+ {
+  "id": "middle_115-2_s2_q48",
+  "reason": "補回DBSCAN 卡件熱點題組(48~50)情境開頭",
+  "prepend": {
+   "context.text": "某電商物流中心在包裹分揀輸送線上部署感測器，記錄每次包裹卡件發生的位置（沿輸送線的一維座標，已標準化），存於example.csv的X欄位。工程團隊使用DBSCAN找出卡件集中發生的"
+  }
+ },
+ {
+  "id": "middle_115-2_s3_q40",
+  "reason": "PyTorch MLP 題組(41~43)情境開頭黏進本題選項 D",
+  "set": {
+   "options.D": "Tanh函數（Hyperbolic Tangent）輸出範圍(-1, 1)"
+  }
+ },
+ {
+  "id": "middle_115-2_s3_q41",
+  "reason": "補回PyTorch MLP 題組(41~43)情境開頭",
+  "prepend": {
+   "context.text": "工程師使用PyTorch建立一個三分類的多層感知器（MLP），對表格資料進行訓練，程式中(甲)為"
+  }
+ },
+ {
+  "id": "middle_115-2_s3_q43",
+  "reason": "梯度累積題組(44~45)情境開頭黏進本題選項 D",
+  "set": {
+   "options.D": "學習率lr會在每個epoch自動歸零"
+  }
+ },
+ {
+  "id": "middle_115-2_s3_q44",
+  "reason": "補回梯度累積題組(44~45)情境開頭",
+  "prepend": {
+   "context.text": "以PyTorch微調BERT類模型時，受限於GPU VRAM，每次只能送入16筆資料，因此採用梯度累積：每處理4個批次執行一次參數更新，以模擬batch size = 64的訓練。已知條件如下，請根據"
+  }
+ },
+ {
+  "id": "middle_115-2_s3_q48",
+  "reason": "Lasso/Ridge 題組(49~50)情境開頭黏進本題選項 D",
+  "set": {
+   "options.D": "乙→甲→丙→丁→戊"
+  }
+ },
+ {
+  "id": "middle_115-2_s3_q49",
+  "reason": "補回Lasso/Ridge 題組(49~50)情境開頭",
+  "prepend": {
+   "context.text": "某電商公司想以10項候選指標預測每週銷售額，但不確定哪些指標真正有影響。在套用到真實資料前，資料科學團隊先以下列程式碼產生模擬資料，比較Lasso（L1）與Ridge（L2）兩種正則化"
+  }
+ },
+ {
+  "id": "middle_115-2_s3_q45",
+  "reason": "葡萄酒題組(46~48)情境與程式碼圖被歸到本題",
+  "set": {
+   "options.D": "len(train_loader.dataset) // 4 * num_epochs",
+   "figures": [
+    {
+     "src": "images/middle_115-2_s3_q45_fig1.png",
+     "position": "stem"
+    }
+   ]
+  }
+ },
+ {
+  "id": "middle_115-2_s3_q46",
+  "reason": "補回葡萄酒題組情境與程式碼圖",
+  "set": {
+   "context": {
+    "text": "某葡萄酒進口商與產地認證實驗室合作，開發「葡萄品種真偽鑑別模型」，以酒液化學分析數據輔助判斷進口酒標示的品種是否屬實。公司規定，模型必須通過內部模型驗證審查，證明效能估計可靠、可重現，才能上線。團隊先以scikit-learn內建的Wine資料集建立原型：共178筆、3個品種（59／71／48筆）、13個化學特徵（如酒精濃度、蘋果酸、類黃酮、色度、脯胺酸等），各特徵數值範圍差異極大（脯胺酸可達上千，部分特徵僅介於0～1）。前一版程式碼在審查中被指出PCA的fit方式有疑慮，團隊修改後如下圖，請依據此情境和程式碼回答後續第46～48題。",
+    "figures": [
+     "images/middle_115-2_s3_q45_fig2.png"
+    ]
+   }
+  }
+ },
+ {
+  "id": "middle_115-2_s3_q47",
+  "reason": "補回葡萄酒題組情境與程式碼圖",
+  "set": {
+   "context": {
+    "text": "某葡萄酒進口商與產地認證實驗室合作，開發「葡萄品種真偽鑑別模型」，以酒液化學分析數據輔助判斷進口酒標示的品種是否屬實。公司規定，模型必須通過內部模型驗證審查，證明效能估計可靠、可重現，才能上線。團隊先以scikit-learn內建的Wine資料集建立原型：共178筆、3個品種（59／71／48筆）、13個化學特徵（如酒精濃度、蘋果酸、類黃酮、色度、脯胺酸等），各特徵數值範圍差異極大（脯胺酸可達上千，部分特徵僅介於0～1）。前一版程式碼在審查中被指出PCA的fit方式有疑慮，團隊修改後如下圖，請依據此情境和程式碼回答後續第46～48題。",
+    "figures": [
+     "images/middle_115-2_s3_q45_fig2.png"
+    ]
+   }
+  }
+ },
+ {
+  "id": "middle_115-2_s3_q48",
+  "reason": "補回葡萄酒題組情境與程式碼圖",
+  "set": {
+   "context": {
+    "text": "某葡萄酒進口商與產地認證實驗室合作，開發「葡萄品種真偽鑑別模型」，以酒液化學分析數據輔助判斷進口酒標示的品種是否屬實。公司規定，模型必須通過內部模型驗證審查，證明效能估計可靠、可重現，才能上線。團隊先以scikit-learn內建的Wine資料集建立原型：共178筆、3個品種（59／71／48筆）、13個化學特徵（如酒精濃度、蘋果酸、類黃酮、色度、脯胺酸等），各特徵數值範圍差異極大（脯胺酸可達上千，部分特徵僅介於0～1）。前一版程式碼在審查中被指出PCA的fit方式有疑慮，團隊修改後如下圖，請依據此情境和程式碼回答後續第46～48題。",
+    "figures": [
+     "images/middle_115-2_s3_q45_fig2.png"
+    ]
+   }
+  }
+ },
+ {
+  "id": "middle_115-2_s3_q44",
+  "reason": "選項圖的 (A)~(D) 標籤在圖底部, 自動歸屬整體錯位一格",
+  "set": {
+   "figures": [
+    {
+     "src": "images/middle_115-2_s3_q44_fig1.png",
+     "position": "option:A"
+    },
+    {
+     "src": "images/middle_115-2_s3_q44_fig2.png",
+     "position": "option:B"
+    },
+    {
+     "src": "images/middle_115-2_s3_q44_fig3.png",
+     "position": "option:C"
+    },
+    {
+     "src": "images/middle_115-2_s3_q44_fig4.png",
+     "position": "option:D"
+    }
+   ]
+  }
  }
 ]
