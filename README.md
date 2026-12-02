@@ -6,7 +6,7 @@
 
 直接開 [site/index.html](site/index.html),頂部分頁切換「名詞星圖 / 隨機 20 題 / 統計」:
 
-- **名詞星圖**(首頁):797 個考點名詞依 AI 流程十站 × 15 分類排列,含一句話解釋、考場用法、解題思路、關聯星圖(常同題出現的名詞)與出現習題
+- **名詞星圖**(首頁):906 個考點名詞依 AI 流程十站 × 15 分類排列,含一句話解釋、考場用法、解題思路、關聯星圖(常同題出現的名詞)與出現習題
 - 名詞卡可一鍵「練這個名詞的題」:從含該名詞的題目抽 min(20, 題數) 題開一輪,錯題與沒做過的優先
 - **錯題本**:答錯的題自動收錄,之後連續答對 2 次才移出;出題方式可選「隨機 / 智慧複習(錯題 → 沒做過 → 未掌握)/ 只練錯題」
 - **弱點名詞**:依每題的作答紀錄算出各名詞的熟練度(弱點 / 不穩 / 已掌握),星圖首頁列出最弱的名詞並可一鍵針對練習
@@ -68,7 +68,7 @@ uv run scripts/audit.py             # 稽查題庫是否有跨題黏連污染
 uv run scripts/build_starmap.py     # 名詞 + 新題名詞標註 → site/data/starmap.js
 ```
 
-- `data/starmap/terms.json`、`notes.json`:名詞星圖原始資料(名詞、出處參照、解題思路、兩詞怎麼一起考);`data/starmap/tags/*.json` 是新梯次題目的 AI 名詞標註 `{題目id: [名詞id]}`,新梯次匯入後要補一份再重跑 `build_starmap.py`
+- `data/starmap/terms.json`、`notes.json`:名詞星圖原始資料(名詞、出處參照、解題思路、兩詞怎麼一起考);`data/starmap/tags/*.json` 是新梯次題目的 AI 名詞標註 `{題目id: [名詞id]}`;`data/starmap/extra/*.json` 是新梯次才出現、原名詞表沒有的補充名詞(目前 `115-11.json` 109 個)。新梯次匯入後要補 tags(必要時加 extra)再重跑 `build_starmap.py`
 
 - `data/patches.json`:PDF 解析無法自動處理的**題目內容**人工修正(目前 41 筆,集中在中級的跨題組黏連與敘述斷行)
 - `data/explanation-fixes.json`:**詳解**人工修正(改寫錯誤說明、補答案疑義與時效註記、清除過期註記),於 `build_site_data.py` 套用在 AI 註解之上,重跑註解 agent 不會被覆蓋
