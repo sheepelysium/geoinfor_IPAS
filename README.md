@@ -10,6 +10,7 @@
 - 名詞卡可一鍵「練這個名詞的題」:從含該名詞的題目抽 min(20, 題數) 題開一輪,錯題與沒做過的優先
 - **錯題本**:答錯的題自動收錄,之後連續答對 2 次才移出;出題方式可選「隨機 / 智慧複習(錯題 → 沒做過 → 未掌握)/ 只練錯題」
 - **弱點名詞**:依每題的作答紀錄算出各名詞的熟練度(弱點 / 不穩 / 已掌握),星圖首頁列出最弱的名詞並可一鍵針對練習
+- **破題**:115 年各梯次 700 題作答前可按「破題提示」,看這題先看哪裡、用什麼判斷,再按一次刪去一個錯誤選項;答完後詳解最上方是「破題：從題目切入」,先抓題目的根本問題再依題目條件刪選項,原本的解題思路改為下方的「觀念補充」,各選項的名詞解釋不變
 - 初級 / 中級切換(題庫完全分離)
 - 全科混合或單科,每回合隨機抽 20 題
 - 選項順序隨機(正解不固定在同一字母)
@@ -66,9 +67,12 @@ uv run scripts/split_guide_batches.py  # 學習指引題的註解批次檔
 uv run scripts/build_site_data.py   # 合併註解+人工修正 → site/data/questions-*.js
 uv run scripts/audit.py             # 稽查題庫是否有跨題黏連污染
 uv run scripts/build_starmap.py     # 名詞 + 新題名詞標註 → site/data/starmap.js
+uv run scripts/build_hints.py       # 題型 + 破題提示 → site/data/hints.js
 ```
 
 - `data/starmap/terms.json`、`notes.json`:名詞星圖原始資料(名詞、出處參照、解題思路、兩詞怎麼一起考);`data/starmap/tags/*.json` 是新梯次題目的 AI 名詞標註 `{題目id: [名詞id]}`;`data/starmap/extra/*.json` 是新梯次才出現、原名詞表沒有的補充名詞(目前 `115-11.json` 109 個)。新梯次匯入後要補 tags(必要時加 extra)再重跑 `build_starmap.py`
+
+- `data/hints/*.json`:AI 標的題型、破題提示與破題詳解 `{題目id: {t, look, think, cut, cutWhy, solve}}`(題型不顯示在網站上,只用來決定破題的切入方式);沒有 AI 題型的題目由 `build_hints.py` 依規則判斷。選項在網站上會洗牌,`cut` 存題庫原始代號,提示文字不得用字母指稱選項
 
 - `data/patches.json`:PDF 解析無法自動處理的**題目內容**人工修正(目前 41 筆,集中在中級的跨題組黏連與敘述斷行)
 - `data/explanation-fixes.json`:**詳解**人工修正(改寫錯誤說明、補答案疑義與時效註記、清除過期註記),於 `build_site_data.py` 套用在 AI 註解之上,重跑註解 agent 不會被覆蓋

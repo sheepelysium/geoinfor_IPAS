@@ -538,3 +538,27 @@ td{font-variant-numeric:tabular-nums}
 /* 設定頁的淡色提醒（換行顯示） */
 .pool-hint{display:block;margin-top:8px;padding:7px 12px;border-radius:10px;background:color-mix(in srgb,var(--mark) 22%,var(--card));color:var(--ink2);font-size:13px}
 .pool-hint b{font-weight:700;color:#a87a00;margin-right:6px}
+
+/* 破題提示 */
+.hint-box{margin:12px 0 4px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+#hint-body:empty{display:none}
+#hint-body{width:100%;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--mark) 16%,var(--card));border-left:4px solid var(--mark);font-size:14px;line-height:1.75}
+.hint-step + .hint-step{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line2)}
+.hint-step h4{margin:0 0 4px;font-size:12px;letter-spacing:.12em;color:#8a6500}
+.hint-step ol{margin:0;padding-left:1.4em}
+.hint-step p{margin:2px 0}
+.hint-step p b{display:inline-block;margin-right:8px;padding:0 7px;border-radius:6px;background:var(--ink);color:#fff;font-size:12px}
+.opt.cut{opacity:.45;text-decoration:line-through;text-decoration-color:var(--s7)}
+.opt.cut .opt-letter{background:var(--line2)}
+.opt.cut.correct,.opt.cut.wrong{opacity:1;text-decoration:none}
+
+/* 破題詳解:從題目根本切入 */
+.solve{margin:0 0 12px;padding:14px 18px;border-radius:14px;background:color-mix(in srgb,var(--s0) 7%,#fff);border-left:4px solid var(--s0);font-size:14.5px;line-height:1.75}
+.solve h3{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--s0)}
+.solve-b{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:4px 12px;align-items:start}
+.solve-b + .solve-b{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line2)}
+.solve-h{display:inline-block;justify-self:start;padding:1px 8px;border-radius:6px;background:var(--s0);color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap}
+.solve-b p{margin:0}
+.solve-b ul{margin:0;padding-left:1.1em}
+.solve-b li + li{margin-top:2px}
+@media (max-width:560px){.solve-b{grid-template-columns:minmax(0,1fr)}}

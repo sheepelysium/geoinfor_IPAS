@@ -19,6 +19,10 @@
     ],
   };
 
+  // 破題提示來自 data/hints.js(window.QUIZ_HINTS)
+  // 選項會洗牌, 提示裡的「可先刪的選項」存原始代號, 依 data-key 找到洗牌後的位置
+  function hintOf(q) { return (window.QUIZ_HINTS || {})[q.id] || null; }
+
   var state = {
     level: "junior",
     subject: "all", // "all" 或科目數字
@@ -178,6 +182,8 @@
     if (state.mode === "smart") return smartPick(p, QUIZ_SIZE);
     return shuffle(p).slice(0, QUIZ_SIZE);
   }
+
+
   function pool() {
     var qs = window.QUESTION_BANK[state.level] || [];
     return qs.filter(function (q) {
@@ -293,10 +299,7 @@
     $("quiz-score").textContent = "答對 " + quiz.correctCount + " 題";
     $("btn-next").classList.add("hidden");
 
-    var html = '<div class="q-tags">'
-      + '<span class="tag">' + esc(q.subject_name) + "</span>"
-      + '<span class="tag src">' + esc(srcLabel(q)) + "</span>"
-      + "</div>";
+    var html = qTagsHtml(q);
 
     if (q.context) {
       html += '<div class="q-context"><span class="ctx-label">題組情境</span>' + esc(q.context.text);
@@ -309,6 +312,7 @@
       if (f.position === "stem") html += figHtml(f.src);
     });
 
+    quiz.hintStage = 0;
     order.forEach(function (key, i) {
       var displayLetter = "ABCD"[i];
       var optFigs = (q.figures || []).filter(function (f) { return f.position === "option:" + key; });
@@ -323,18 +327,71 @@
       if (f.position === "end") html += figHtml(f.src);
     });
 
+    var hq = hintOf(q);
+    if (hq && (hq.look || hq.think)) {
+      html += '<div class="hint-box" id="hint-box"><div id="hint-body"></div>'
+        + '<button type="button" class="btn ghost small" id="btn-hint">💡 破題提示</button></div>';
+    }
     html += '<div id="answer-area"></div>';
     $("question-card").innerHTML = html;
 
     Array.prototype.forEach.call($("question-card").querySelectorAll(".opt"), function (b) {
       b.onclick = function () { answer(b.getAttribute("data-key")); };
     });
+    if ($("btn-hint")) $("btn-hint").onclick = showHint;
   }
 
+  function qTagsHtml(q) {
+    return '<div class="q-tags">'
+      + '<span class="tag">' + esc(q.subject_name) + "</span>"
+      + '<span class="tag src">' + esc(srcLabel(q)) + "</span>"
+      + "</div>";
+  }
+
+  // 破題提示分兩段(只放這一題專屬的內容, 通用題型攻略在出題設定選題型時顯示):
+  // 先給這題先看哪裡、用什麼判斷; 再刪去一個錯誤選項
+  function showHint() {
+    var quiz = state.quiz;
+    var q = quiz.list[quiz.idx];
+    var h = hintOf(q) || {};
+    var body = $("hint-body");
+    var btn = $("btn-hint");
+    if (quiz.hintStage === 0) {
+      quiz.hintStage = 1;
+      body.innerHTML = '<div class="hint-step"><h4>這一題的破題提示</h4>'
+        + (h.look ? "<p><b>先看</b>" + esc(h.look) + "</p>" : "")
+        + (h.think ? "<p><b>想想</b>" + esc(h.think) + "</p>" : "")
+        + "</div>";
+      if (h.cut) btn.textContent = "✂ 再刪去一個選項";
+      else btn.remove();
+      return;
+    }
+    if (quiz.hintStage === 1 && h.cut) {
+      quiz.hintStage = 2;
+      var opt = $("question-card").querySelector('.opt[data-key="' + h.cut + '"]');
+      if (opt) opt.classList.add("cut");
+      var letter = opt ? opt.querySelector(".opt-letter").textContent : "";
+      body.insertAdjacentHTML("beforeend", '<div class="hint-step"><h4>可先刪去 ' + esc(letter) + "</h4><p>" + esc(h.cutWhy || "") + "</p></div>");
+      btn.remove();
+    }
+  }
+
+  function solveHtml(blocks) {
+    return '<div class="solve"><h3>破題：從題目切入</h3>' + blocks.map(function (b) {
+      return '<div class="solve-b"><span class="solve-h">' + esc(b.h) + "</span><div>"
+        + (b.t ? "<p>" + esc(b.t) + "</p>" : "")
+        + (b.items && b.items.length ? "<ul>" + b.items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "")
+        + "</div></div>";
+    }).join("") + "</div>";
+  }
   function explainHtml(q) {
     var ex = q.explanation;
     if (!ex || !ex.approach) return '<div class="explain pending">此題 AI 詳解尚未生成。</div>';
-    var html = '<div class="explain"><h3>解題思路'
+    // 有破題詳解時:先從題目根本切入刪選項, 原本的解題思路改當「觀念補充」
+    var h = hintOf(q);
+    var solve = h && h.solve;
+    var html = solve ? solveHtml(solve) : "";
+    html += '<div class="explain"><h3>' + (solve ? "觀念補充" : "解題思路")
       + (ex.source === "official" ? '<span class="badge-official">官方解析</span>' : "")
       + "</h3>" + esc(ex.approach);
     if (ex.errata) html += '<div class="note">📌 官方勘誤：' + esc(ex.errata) + "</div>";
@@ -350,8 +407,9 @@
 
     var correct = chosenKey === q.answer;
     if (correct) quiz.correctCount++;
-    quiz.answers.push({ id: q.id, chosen: chosenKey, correct: correct, subject: q.subject, level: q.level });
+    quiz.answers.push({ id: q.id, chosen: chosenKey, correct: correct, subject: q.subject, level: q.level, hint: quiz.hintStage || 0 });
     recordAnswer(q.id, correct);
+    if ($("btn-hint")) $("btn-hint").remove();
 
     var card = $("question-card");
     Array.prototype.forEach.call(card.querySelectorAll(".opt"), function (b) {
@@ -463,9 +521,7 @@
     } else {
       box.innerHTML = wrongs.map(function (x) {
         var q = x.q;
-        var html = '<section class="card review-q"><div class="q-tags">'
-          + '<span class="tag">' + esc(q.subject_name) + "</span>"
-          + '<span class="tag src">' + esc(srcLabel(q)) + "</span></div>";
+        var html = '<section class="card review-q">' + qTagsHtml(q);
         if (q.context) {
           html += '<div class="q-context"><span class="ctx-label">題組情境</span>' + esc(q.context.text);
           (q.context.figures || []).forEach(function (src) { html += figHtml(src); });
