@@ -50,10 +50,12 @@ for lvl in ["junior", "middle"]:
             official = g["explanation"]["approach"]
             errata = g["explanation"].get("errata")
             ann = annotations.get(g["id"]) or {}
+            # 官方解析誤植時, explanation-fixes 以 approach_fix 改寫主解析(原文留在 note)
+            override = ann.get("approach_fix")
             g["explanation"] = {
-                "approach": official,
+                "approach": override or official,
                 "options": ann.get("options", {}),
-                "source": "official",
+                **({} if override else {"source": "official"}),
                 **({"note": ann["note"]} if ann.get("note") else {}),
                 **({"errata": errata} if errata else {}),
             }
